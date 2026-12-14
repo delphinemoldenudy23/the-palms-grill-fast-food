@@ -9,7 +9,7 @@ const Admin = require("./models/Admin");
 const EMAIL = "admin@palmsgrill.com";
 const NEW_PASSWORD = "admin123";
 
-mongoose.connect("mongodb://127.0.0.1:27017/palms-grill");
+mongoose.connect("mongodb://127.0.0.1:27017/just-between-us-ajs-kenkey-buffet");
 
 async function reset() {
   try {

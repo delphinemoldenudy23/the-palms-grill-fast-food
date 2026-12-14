@@ -17,6 +17,12 @@ export const authApi = axios.create({
 
 authApi.interceptors.request.use((config) => {
   config.baseURL = getApiUrl();
+  
+  // Don't set Content-Type for FormData - let axios handle it
+  if (!(config.data instanceof FormData)) {
+    config.headers["Content-Type"] = "application/json";
+  }
+  
   const headers = authHeaders();
   config.headers = { ...config.headers, ...headers };
   return config;

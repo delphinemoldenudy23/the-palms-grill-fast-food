@@ -1,4 +1,4 @@
-# Deploy Palm's Grill (public links)
+# Deploy The Palm's Grill & Fast Food (public links)
 
 Repo: [github.com/delphinemoldenudy23/the-palms-grill-fast-food](https://github.com/delphinemoldenudy23/the-palms-grill-fast-food)
 
@@ -97,7 +97,7 @@ NEXT_PUBLIC_API_URL=https://palms-grill-api.onrender.com
 ## Push code to GitHub
 
 ```bash
-cd the-palms-grill-fast-food-main
+cd palms-grill-main
 git init
 git remote add origin https://github.com/delphinemoldenudy23/the-palms-grill-fast-food.git
 git add .

@@ -8,3 +8,13 @@ backend/uploads/*
 *.log
 .DS_Store
 Thumbs.db
+
+# Local environment secrets
+.env
+.env.*
+!.env.example
+admin/.env.local
+backend/.env
+
+# Local AI editor settings
+.claude/

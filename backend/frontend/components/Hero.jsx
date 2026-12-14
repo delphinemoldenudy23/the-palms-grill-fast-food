@@ -32,8 +32,7 @@ export default function Hero() {
           transition={{ delay: 0.1 }}
           className="text-4xl sm:text-5xl md:text-7xl font-extrabold leading-tight mb-6"
         >
-          The Palm&apos;s Grill
-          <span className="block text-orange-400">&amp; Fast Food</span>
+          The Palm's Grill & Fast Food
         </motion.h1>
 
         <motion.p

@@ -9,7 +9,7 @@ import {
   resolveImageUrl,
 } from "../lib/imageUrl";
 
-const MAX_MB = 50;
+const MAX_MB = 20;
 
 export default function ImageUpload({
   value,
@@ -22,45 +22,46 @@ export default function ImageUpload({
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const [savedMsg, setSavedMsg] = useState("");
-  const [publicId, setPublicId] = useState("");
 
   const previewSrc = value ? resolveImageUrl(value) : null;
   const canDelete = isUploadedImage(value);
 
+  // Reset internal state when value changes to empty (form reset)
   useEffect(() => {
     if (!value) {
       setError("");
       setSavedMsg("");
-      if (inputRef.current) inputRef.current.value = "";
+      if (inputRef.current) {
+        inputRef.current.value = "";
+      }
     }
   }, [value]);
 
+  // Reset internal state when editingItemId changes (switching between edit/add mode)
   useEffect(() => {
     setError("");
     setSavedMsg("");
-    if (inputRef.current) inputRef.current.value = "";
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
   }, [editingItemId]);
 
-  const applyImage = async (rawUrl, uploadedPublicId) => {
+  const applyImage = async (rawUrl) => {
     const stored = normalizeStoredImage(rawUrl);
     onChange(stored);
-    setPublicId(uploadedPublicId || "");
     setSavedMsg("");
 
     if (editingItemId && stored) {
       try {
-        await authApi.patch(`/api/menu/${editingItemId}/image`, {
-          image: stored,
-        });
+        await authApi.patch(`/api/menu/${editingItemId}/image`, { image: stored });
         setSavedMsg("Saved — refresh customer website to see the new photo.");
         onImageSaved?.();
       } catch (err) {
-        setSavedMsg(
-          "Photo uploaded successfully. Click Update Item to save to menu."
+        setError(
+          err.response?.data?.message ||
+            "Photo uploaded but not saved. Click Update Item."
         );
       }
-    } else {
-      setSavedMsg("Photo uploaded successfully. Click Add Item to save to menu.");
     }
   };
 
@@ -78,26 +79,17 @@ export default function ImageUpload({
     }
 
     setUploading(true);
-
     const formData = new FormData();
     formData.append("image", file);
 
     try {
       const res = await authApi.post("/api/upload", formData);
-
-      // Handle Cloudinary response format
-      const uploaded = res.data.imageUrl || res.data.imagePath || res.data.url || "";
-      const uploadedPublicId = res.data.public_id || "";
-
-      await applyImage(uploaded, uploadedPublicId);
+      await applyImage(res.data.imagePath || res.data.imageUrl);
     } catch (err) {
       if (err.response?.status === 401) {
         setError("Session expired. Log out and log in again.");
       } else {
-        setError(
-          err.response?.data?.message ||
-            "Upload failed. Is the backend running?"
-        );
+        setError(err.response?.data?.message || "Upload failed. Is the backend running?");
       }
     } finally {
       setUploading(false);
@@ -111,6 +103,7 @@ export default function ImageUpload({
       return;
     }
 
+    const filename = getUploadFilename(value);
     if (!confirm("Delete this uploaded photo?")) return;
 
     setDeleting(true);
@@ -118,16 +111,8 @@ export default function ImageUpload({
     setSavedMsg("");
 
     try {
-      // Use Cloudinary delete endpoint with public_id
-      if (publicId) {
-        await authApi.delete("/api/upload", { data: { public_id } });
-      } else {
-        // Fallback for legacy images
-        const filename = getUploadFilename(value);
-        await authApi.delete(`/api/upload/${filename}`);
-      }
+      await authApi.delete(`/api/upload/${filename}`);
       onChange("");
-      setPublicId("");
     } catch (err) {
       setError(err.response?.data?.message || "Could not delete image");
     } finally {
@@ -179,6 +164,7 @@ export default function ImageUpload({
                 type="button"
                 onClick={handleDeleteImage}
                 disabled={deleting}
+                title="Delete uploaded file"
                 className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white w-8 h-8 rounded-full flex items-center justify-center shadow"
               >
                 {deleting ? (
@@ -192,14 +178,18 @@ export default function ImageUpload({
         )}
       </div>
 
-      {error && <p className="text-red-600 text-sm">{error}</p>}
-      {savedMsg && (
-        <p className="text-green-600 text-sm font-semibold">{savedMsg}</p>
+      {editingItemId && (
+        <p className="text-xs text-blue-700 bg-blue-50 px-3 py-2 rounded-lg">
+          Editing: new photo saves automatically to the customer menu.
+        </p>
       )}
 
-      <p className="text-gray-400 text-xs">
-        JPG, PNG, WEBP, GIF, HEIC · max {MAX_MB}MB
-      </p>
+      {error && <p className="text-red-600 text-sm">{error}</p>}
+      {savedMsg && <p className="text-green-600 text-sm font-semibold">{savedMsg}</p>}
+      {value && !uploading && !savedMsg && !editingItemId && (
+        <p className="text-green-600 text-sm">Photo ready — click Add Item to publish.</p>
+      )}
+      <p className="text-gray-400 text-xs">JPG, PNG, WEBP, GIF, HEIC · max {MAX_MB}MB</p>
     </div>
   );
 }

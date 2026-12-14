@@ -72,7 +72,7 @@ export default function Contact() {
               rel="noopener noreferrer"
               className="flex items-center gap-2 bg-blue-600 px-5 py-3 rounded-xl font-bold hover:bg-blue-700 transition"
             >
-              <FaFacebook /> palms grill
+              <FaFacebook /> The Palm's Grill & Fast Food
             </a>
             <a
               href="https://snapchat.com"
@@ -80,7 +80,7 @@ export default function Contact() {
               rel="noopener noreferrer"
               className="flex items-center gap-2 bg-yellow-400 text-dark px-5 py-3 rounded-xl font-bold hover:bg-yellow-500 transition"
             >
-              <FaSnapchat /> palms grill &amp; fast food
+              <FaSnapchat /> The Palm's Grill & Fast Food
             </a>
           </div>
         </div>

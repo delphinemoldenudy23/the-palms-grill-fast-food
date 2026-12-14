@@ -1,75 +1,102 @@
 const express = require("express");
-const router = express.Router();
 const multer = require("multer");
+const upload = require("../middleware/upload");
+const { MAX_MB } = require("../middleware/upload");
 const { protect } = require("../middleware/authMiddleware");
 const cloudinary = require("../config/cloudinary");
-const { Readable } = require("stream");
 
-// Memory storage ONLY
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 20 * 1024 * 1024, // 20MB safe default
-  },
-});
+const router = express.Router();
 
-// Upload helper
-const uploadToCloudinary = (buffer) => {
-  return new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-      {
-        folder: "palms-grill",
-        resource_type: "image",
-      },
-      (error, result) => {
-        if (error) return reject(error);
-        resolve(result);
+// Upload to Cloudinary
+router.post("/", protect, (req, res) => {
+  upload.single("image")(req, res, async (err) => {
+    if (err) {
+      if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
+        return res.status(400).json({ message: `Image must be under ${MAX_MB}MB` });
       }
-    );
-
-    const readable = new Readable();
-    readable.push(buffer);
-    readable.push(null);
-    readable.pipe(stream);
-  });
-};
-
-// UPLOAD IMAGE
-router.post("/", protect, upload.single("image"), async (req, res) => {
-  try {
-    if (!req.file || !req.file.buffer) {
-      return res.status(400).json({ message: "No image received" });
+      return res.status(400).json({ message: err.message || "Upload failed" });
     }
 
-    const result = await uploadToCloudinary(req.file.buffer);
+    if (!req.file) {
+      return res.status(400).json({ message: "Please choose an image file" });
+    }
 
-    res.status(201).json({
-      imageUrl: result.secure_url,
-      public_id: result.public_id,
-    });
+    try {
+      // Convert buffer to base64 for Cloudinary upload
+      const base64Image = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
+      
+      // Upload to Cloudinary
+      const result = await cloudinary.uploader.upload(base64Image, {
+        folder: "palms-grill-menu",
+        resource_type: "auto",
+        quality: "auto:good",
+        fetch_format: "auto",
+      });
+
+      const imageUrl = result.secure_url;
+      const imagePath = imageUrl; // For compatibility with existing code
+
+      console.log("Image uploaded to Cloudinary:", { 
+        publicId: result.public_id, 
+        imageUrl 
+      });
+
+      res.status(201).json({
+        message: "Image uploaded",
+        imageUrl,
+        imagePath,
+        publicId: result.public_id,
+      });
+    } catch (error) {
+      console.error("Cloudinary upload error:", error);
+      res.status(500).json({ 
+        message: error.message || "Failed to upload image to Cloudinary" 
+      });
+    }
+  });
+});
+
+router.delete("/:publicId", protect, async (req, res) => {
+  try {
+    const publicId = req.params.publicId;
+    if (!publicId || publicId.includes("..")) {
+      return res.status(400).json({ message: "Invalid public ID" });
+    }
+
+    // Delete from Cloudinary
+    await cloudinary.uploader.destroy(publicId);
+
+    res.json({ message: "Image deleted from Cloudinary", publicId });
   } catch (err) {
-    console.error("UPLOAD ERROR:", err);
-    res.status(500).json({
-      message: err.message || "Failed to upload image to Cloudinary",
-    });
+    console.error("Cloudinary delete error:", err);
+    res.status(500).json({ message: err.message || "Could not delete image" });
   }
 });
 
-// DELETE IMAGE
 router.delete("/", protect, async (req, res) => {
   try {
-    const { public_id } = req.body;
-
-    if (!public_id) {
-      return res.status(400).json({ message: "Missing public_id" });
+    const imageRef = req.body?.image || req.body?.imageUrl || req.body?.imagePath;
+    
+    if (!imageRef) {
+      return res.status(400).json({ message: "No image reference provided" });
+    }
+    
+    // Extract public ID from Cloudinary URL if it's a Cloudinary image
+    if (imageRef.includes('cloudinary.com')) {
+      // Extract public ID from Cloudinary URL
+      // URL format: https://res.cloudinary.com/cloud-name/image/upload/v1234567890/folder/public_id.jpg
+      const urlParts = imageRef.split('/');
+      const filename = urlParts[urlParts.length - 1];
+      const publicId = filename.substring(0, filename.lastIndexOf('.'));
+      
+      await cloudinary.uploader.destroy(`palms-grill-menu/${publicId}`);
+      return res.json({ message: "Image deleted from Cloudinary" });
     }
 
-    await cloudinary.uploader.destroy(public_id);
-
-    res.json({ message: "Image deleted" });
+    res.json({ message: "Image reference processed" });
   } catch (err) {
-    console.error("DELETE ERROR:", err);
-    res.status(500).json({ message: err.message });
+    console.error("Delete error:", err);
+    res.status(500).json({ message: err.message || "Could not delete image" });
   }
 });
 

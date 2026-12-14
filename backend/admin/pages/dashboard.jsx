@@ -241,7 +241,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gray-100">
       <nav className="bg-dark text-white p-4 flex justify-between items-center">
-        <h1 className="text-xl font-bold">The Palm&apos;s Grill Admin</h1>
+        <h1 className="text-xl font-bold">The Palm's Grill & Fast Food Admin</h1>
         <button onClick={handleLogout} className="bg-primary px-4 py-2 rounded-lg">
           Logout
         </button>

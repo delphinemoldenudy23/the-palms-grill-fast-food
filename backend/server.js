@@ -79,6 +79,7 @@ const authRoutes = require("./routes/authRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
 const statsRoutes = require("./routes/statsRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
+const { router: pushRouter } = require("./routes/pushRoutes");
 
 // Health check
 app.get("/api/health", (_req, res) => {
@@ -93,6 +94,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/stats", statsRoutes);
 app.use("/api/payment", paymentRoutes);
+app.use("/api/push", pushRouter);
 
 // Get local IP
 function getLocalIp() {

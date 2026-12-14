@@ -1,5 +1,5 @@
 # MUST run as Administrator: Right-click PowerShell -> Run as administrator
-# Then: cd Desktop\the-palms-grill-fast-food-main
+# Then: cd Desktop\just-between-us-ajs-kenkey-buffet-main
 #       .\setup-hosts.ps1
 
 $hostsPath = "$env:SystemRoot\System32\drivers\etc\hosts"

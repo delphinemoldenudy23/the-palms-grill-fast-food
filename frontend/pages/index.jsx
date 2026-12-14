@@ -61,7 +61,7 @@ export default function Home() {
     return (
       <>
         <Head>
-          <title>Order Confirmed | The Palm&apos;s Grill</title>
+          <title>Order Confirmed | The Palm's Grill & Fast Food</title>
         </Head>
         <div className="min-h-screen flex items-center justify-center bg-[#fafafa] px-4">
           <div className="text-center max-w-md bg-white p-10 rounded-2xl shadow-xl">
@@ -86,7 +86,7 @@ export default function Home() {
   return (
     <>
       <Head>
-        <title>The Palm&apos;s Grill &amp; Fast Food | Best Restaurant In Town</title>
+        <title>The Palm's Grill & Fast Food | Best Restaurant In Town</title>
         <meta
           name="description"
           content="Order fried rice, yam dishes & special BBQ online. Delivery available Osu Kuku Hill."

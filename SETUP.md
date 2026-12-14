@@ -3,7 +3,7 @@
 ## Project Structure
 
 ```
-the-palms-grill-fast-food/
+palms-grill/
 ├── frontend/           # Customer-facing website (Next.js)
 ├── backend/            # API server (Node.js/Express)
 ├── admin/              # Admin dashboard (Next.js)

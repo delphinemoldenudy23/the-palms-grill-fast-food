@@ -6,8 +6,8 @@ export default function Header({ cartCount, onCartClick }) {
       <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
         <a href="#" className="flex items-center gap-2 text-white font-bold text-lg">
           <FaUtensils className="text-primary" />
-          <span className="hidden sm:inline">The Palm&apos;s Grill</span>
-          <span className="sm:hidden">Palm&apos;s Grill</span>
+          <span className="hidden sm:inline">The Palm's Grill</span>
+          <span className="sm:hidden">PalmsGrill</span>
         </a>
 
         <nav className="hidden md:flex items-center gap-6 text-sm text-gray-300">

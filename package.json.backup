@@ -1,6 +1,6 @@
 {
 <<<<<<< HEAD
-  "name": "palms-grill-backend",
+  "name": "the-palms-grill-fast-food-backend",
   "version": "1.0.0",
   "description": "Backend API for The Palm's Grill & Fast Food",
   "main": "server.js",

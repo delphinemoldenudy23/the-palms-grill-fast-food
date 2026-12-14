@@ -1,54 +1,41 @@
-const path = require("path");
-const fs = require("fs");
 const express = require("express");
 const multer = require("multer");
+const { CloudinaryStorage } = require("multer-storage-cloudinary");
+const cloudinary = require("../config/cloudinary");
 const { protect } = require("../middleware/authMiddleware");
 const { getUploadFilename } = require("../lib/imageUrl");
 
 const router = express.Router();
-const uploadDir = path.join(__dirname, "../uploads");
 
-// Ensure upload folder exists
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-
-// Base URL helper
-const getBaseUrl = (req) => {
-  if (process.env.API_BASE_URL) return process.env.API_BASE_URL;
-  const host = req.get("host");
-  const proto = req.protocol || "http";
-  return host ? `${proto}://${host}` : `http://localhost:${process.env.PORT || 5000}`;
-};
-
-// 🔥 SINGLE MULTER CONFIG (CLEAN & CONTROLLED)
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadDir),
-
-  filename: (req, file, cb) => {
-    const uniqueName = `${Date.now()}-${file.originalname}`;
-    cb(null, uniqueName);
+// ===============================
+// CLOUDINARY STORAGE CONFIG
+// ===============================
+const storage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: {
+    folder: "palms-grill",
+    allowed_formats: ["jpg", "jpeg", "png", "webp", "gif", "heic", "heif"],
+    resource_type: "auto",
   },
 });
 
 const upload = multer({
   storage,
   limits: {
-    fileSize: 25 * 1024 * 1024, // 25MB stable for Render
+    fileSize: 25 * 1024 * 1024, // 25MB
   },
   fileFilter: (req, file, cb) => {
     const allowed = /jpeg|jpg|png|webp|gif|heic|heif/;
-    const ext = allowed.test(path.extname(file.originalname).toLowerCase());
+    const ext = allowed.test(file.originalname.split(".").pop().toLowerCase());
     const mime = allowed.test(file.mimetype);
 
     if (ext && mime) return cb(null, true);
-
     cb(new Error("Only image files are allowed"));
   },
 });
 
 // ===============================
-// UPLOAD IMAGE
+// UPLOAD IMAGE TO CLOUDINARY
 // ===============================
 router.post("/", protect, (req, res) => {
   upload.single("image")(req, res, (err) => {
@@ -72,36 +59,35 @@ router.post("/", protect, (req, res) => {
       });
     }
 
-    const imagePath = `/uploads/${req.file.filename}`;
-    const imageUrl = `${getBaseUrl(req)}${imagePath}`;
+    // Get Cloudinary upload result
+    const imageUrl = req.file.secure_url || req.file.url;
+    const imagePath = req.file.path;
+    const filename = req.file.filename || req.file.public_id;
 
     return res.status(201).json({
       message: "Image uploaded successfully",
       imageUrl,
       imagePath,
-      filename: req.file.filename,
+      filename,
     });
   });
 });
 
 // ===============================
-// DELETE BY FILENAME
+// DELETE FROM CLOUDINARY BY PUBLIC ID
 // ===============================
-router.delete("/:filename", protect, (req, res) => {
+router.delete("/:publicId", protect, async (req, res) => {
   try {
-    const filename = path.basename(req.params.filename);
+    const publicId = req.params.publicId;
 
-    if (!filename || filename.includes("..")) {
-      return res.status(400).json({ message: "Invalid filename" });
+    if (!publicId || publicId.includes("..")) {
+      return res.status(400).json({ message: "Invalid public ID" });
     }
 
-    const filePath = path.join(uploadDir, filename);
+    // Delete from Cloudinary
+    await cloudinary.uploader.destroy(`palms-grill/${publicId}`);
 
-    if (fs.existsSync(filePath)) {
-      fs.unlinkSync(filePath);
-    }
-
-    res.json({ message: "Deleted successfully", filename });
+    res.json({ message: "Image deleted successfully", publicId });
   } catch (err) {
     res.status(500).json({
       message: err.message || "Delete failed",
@@ -110,29 +96,34 @@ router.delete("/:filename", protect, (req, res) => {
 });
 
 // ===============================
-// DELETE BY IMAGE REF
+// DELETE BY IMAGE URL/REF
 // ===============================
-router.delete("/", protect, (req, res) => {
+router.delete("/", protect, async (req, res) => {
   try {
     const imageRef =
       req.body?.image || req.body?.imageUrl || req.body?.imagePath;
 
-    const filename =
-      getUploadFilename(imageRef) || path.basename(imageRef || "");
-
-    if (!filename || filename.includes("..")) {
+    if (!imageRef) {
       return res.status(400).json({
-        message: "No valid image found",
+        message: "No image reference provided",
       });
     }
 
-    const filePath = path.join(uploadDir, filename);
+    // Extract public ID from Cloudinary URL
+    // URL format: https://res.cloudinary.com/cloud/image/upload/v123/palms-grill/filename.ext
+    const publicIdMatch = imageRef.match(/\/palms-grill\/([^/?]+)/);
+    const publicId = publicIdMatch ? publicIdMatch[1] : getUploadFilename(imageRef);
 
-    if (fs.existsSync(filePath)) {
-      fs.unlinkSync(filePath);
+    if (!publicId) {
+      return res.status(400).json({
+        message: "Could not extract public ID from image reference",
+      });
     }
 
-    res.json({ message: "Deleted successfully", filename });
+    // Delete from Cloudinary
+    await cloudinary.uploader.destroy(`palms-grill/${publicId}`);
+
+    res.json({ message: "Image deleted successfully", publicId });
   } catch (err) {
     res.status(500).json({
       message: err.message || "Delete failed",

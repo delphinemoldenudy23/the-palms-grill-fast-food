@@ -9,7 +9,7 @@ if (-not $ip) {
 }
 
 Write-Host ""
-Write-Host "=== Palm's Grill — share these links on same Wi-Fi ===" -ForegroundColor Cyan
+Write-Host "=== The Palm's Grill & Fast Food — share these links on same Wi-Fi ===" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "  Customer website:  http://${ip}:3000"
 Write-Host "  Admin dashboard:   http://${ip}:3001"

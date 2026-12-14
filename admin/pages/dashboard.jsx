@@ -20,6 +20,7 @@ import NotificationBell from "../components/NotificationBell";
 import { formatPrices, pricesToForm } from "../lib/menuHelpers";
 import { normalizeStoredImage } from "../lib/imageUrl";
 import { initAdminSocket } from "../lib/socket";
+import { initPushNotifications } from "../lib/push";
 
 import { getAPIUrl, authHeaders } from "../lib/api";
 
@@ -73,7 +74,22 @@ export default function Dashboard() {
       fetchOrders();
       // Initialize Socket.IO connection
       initAdminSocket();
+      // Initialize Web Push notifications
+      initPushNotifications().then((success) => {
+        if (success) console.log("🔔 Web Push notifications enabled");
+      });
     }
+  }, []);
+
+  // Listen for real-time order updates (status, payment, etc.)
+  useEffect(() => {
+    const socket = initAdminSocket();
+    if (!socket) return;
+    socket.on("order-updated", (updatedOrder) => {
+      fetchOrders();
+      fetchStats();
+    });
+    return () => socket.off("order-updated");
   }, []);
 
   const fetchStats = async () => {
@@ -249,6 +265,13 @@ export default function Dashboard() {
     fetchStats();
   };
 
+  const deleteOrder = async (id) => {
+    if (!confirm("Delete this order permanently?")) return;
+    await apiClient.delete(`/api/orders/${id}`);
+    fetchOrders();
+    fetchStats();
+  };
+
   const markMomoPaid = async (id) => {
     await apiClient.patch(`/api/orders/${id}`, { paymentStatus: "paid" });
     fetchOrders();
@@ -281,7 +304,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gray-100">
       <nav className="bg-dark text-white p-4 flex justify-between items-center">
-        <h1 className="text-xl font-bold">The Palm&apos;s Grill Admin</h1>
+        <h1 className="text-xl font-bold">The Palm's Grill & Fast Food Admin</h1>
         <div className="flex items-center gap-4">
           <NotificationBell onNewOrder={handleNewOrder} />
           <button onClick={handleLogout} className="bg-primary px-4 py-2 rounded-lg">
@@ -514,6 +537,13 @@ export default function Dashboard() {
                       <option value="delivered">Delivered</option>
                       <option value="cancelled">Cancelled</option>
                     </select>
+                    <button
+                      onClick={() => deleteOrder(o._id)}
+                      className="bg-red-500 hover:bg-red-600 text-white text-sm px-3 py-2 rounded-lg font-semibold whitespace-nowrap"
+                      title="Delete order permanently"
+                    >
+                      <FaTrash />
+                    </button>
                     </div>
                   </div>
                   <ul className="mt-2 text-sm text-gray-600">

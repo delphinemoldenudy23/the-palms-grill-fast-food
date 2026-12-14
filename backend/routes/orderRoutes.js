@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const Order = require("../models/Order");
 const { MOMO_NUMBER } = require("../config/payment");
+const { sendPushToAdmins } = require("./pushRoutes");
 
 // Generate unique order ID
 function generateOrderId() {
@@ -58,6 +59,17 @@ router.post("/", async (req, res) => {
       io.to("admin").emit("new-order", saved);
       console.log("🔔 New order emitted to admin room");
     }
+
+    // Send Web Push notification to admins
+    await sendPushToAdmins({
+      title: "🍔 New Order Received",
+      body: `${saved.customerName} - GH¢${saved.totalAmount}`,
+      icon: "/icon-192.png",
+      badge: "/badge-72.png",
+      tag: "new-order",
+      requireInteraction: true,
+      data: { url: "/dashboard", orderId: saved._id },
+    });
 
     res.status(201).json({
       success: true,
@@ -133,20 +145,20 @@ router.patch("/:id", async (req, res) => {
   }
 });
 
-// Soft delete order (customer can delete their own orders)
+// Soft delete order (admin or customer)
 router.delete("/:id", async (req, res) => {
   try {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: "Order not found" });
 
-    // Check if customer is deleting their own order
+    // If customerPhone provided, verify it's their order (customer self-delete)
     if (req.body.customerPhone && order.customerPhone !== req.body.customerPhone) {
       return res.status(403).json({ message: "You can only delete your own orders" });
     }
 
     order.isDeleted = true;
     order.deletedAt = new Date();
-    order.deletedBy = req.body.deletedBy || "customer";
+    order.deletedBy = req.body.deletedBy || (req.body.customerPhone ? "customer" : "admin");
     await order.save();
 
     res.json({ message: "Order deleted successfully" });

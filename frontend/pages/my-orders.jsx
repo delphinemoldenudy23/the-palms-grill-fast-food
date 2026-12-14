@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { api } from "../lib/api";
+import { initSocket, disconnectSocket } from "../lib/socket";
 import OrderTracking from "../components/OrderTracking";
 import { FaBox, FaTrash, FaArrowLeft } from "react-icons/fa";
 
@@ -94,6 +95,20 @@ export default function MyOrders() {
     setCustomerName("");
     setOrderId("");
   };
+
+  // Real-time order updates from admin
+  useEffect(() => {
+    if (!authenticated || !customerPhone) return;
+    const socket = initSocket(customerPhone);
+    socket.on("order-updated", (updatedOrder) => {
+      setOrders((prev) =>
+        prev.map((o) => (o._id === updatedOrder._id ? updatedOrder : o))
+      );
+    });
+    return () => {
+      socket.off("order-updated");
+    };
+  }, [authenticated, customerPhone]);
 
   const deleteOrder = async (orderMongoId) => {
     if (!confirm("Are you sure you want to delete this order?")) return;

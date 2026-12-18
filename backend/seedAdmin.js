@@ -5,7 +5,7 @@ const Admin = require("./models/Admin");
 
 const RESET = process.argv.includes("--reset");
 
-mongoose.connect(process.env.MONGO_URI, {
+mongoose.connect(process.env.MONGODB_URI, {
   serverSelectionTimeoutMS: 5000,
 });
 

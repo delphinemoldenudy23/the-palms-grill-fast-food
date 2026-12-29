@@ -303,18 +303,22 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gray-100">
-      <nav className="bg-dark text-white p-4 flex justify-between items-center">
-        <h1 className="text-xl font-bold">The Palm's Grill & Fast Food Admin</h1>
-        <div className="flex items-center gap-4">
-          <NotificationBell onNewOrder={handleNewOrder} />
-          <button onClick={handleLogout} className="bg-primary px-4 py-2 rounded-lg">
-            Logout
-          </button>
+      <nav className="bg-dark text-white p-4">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+          <h1 className="text-xl font-bold text-center sm:text-left">
+            The Palm's Grill & Fast Food Admin
+          </h1>
+          <div className="flex items-center gap-2 sm:gap-4">
+            <NotificationBell onNewOrder={handleNewOrder} />
+            <button onClick={handleLogout} className="bg-primary px-4 py-2 rounded-lg text-sm sm:text-base">
+              Logout
+            </button>
+          </div>
         </div>
       </nav>
 
       <div className="max-w-7xl mx-auto p-6">
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-8">
           <StatCard icon={<FaBoxes />} label="Menu Items" value={menuCount} color="text-orange-500" />
           <StatCard icon={<FaShoppingCart />} label="Orders" value={stats.orders ?? orders.length} color="text-green-500" />
           <StatCard icon={<FaUsers />} label="Customers" value={stats.users ?? 0} color="text-blue-500" />
@@ -323,10 +327,10 @@ export default function Dashboard() {
           <StatCard icon={<FaChartBar />} label="Awaiting MoMo" value={`GH¢${Number(stats.pendingMomo || 0).toLocaleString()}`} color="text-amber-600" />
         </div>
 
-        <div className="flex gap-2 mb-6">
+        <div className="flex flex-wrap gap-2 mb-6">
           <button
             onClick={() => setTab("menu")}
-            className={`px-5 py-2 rounded-lg font-semibold capitalize ${
+            className={`px-4 py-2 rounded-lg font-semibold capitalize text-sm sm:px-5 sm:py-2 sm:text-base ${
               tab === "menu" ? "bg-primary text-white" : "bg-white"
             }`}
           >
@@ -334,7 +338,7 @@ export default function Dashboard() {
           </button>
           <button
             onClick={openOrdersTab}
-            className={`px-5 py-2 rounded-lg font-semibold capitalize ${
+            className={`px-4 py-2 rounded-lg font-semibold capitalize text-sm sm:px-5 sm:py-2 sm:text-base ${
               tab === "orders" ? "bg-primary text-white" : "bg-white"
             }`}
           >
@@ -342,7 +346,7 @@ export default function Dashboard() {
           </button>
           <button
             onClick={() => setTab("settings")}
-            className={`px-5 py-2 rounded-lg font-semibold flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-lg font-semibold flex items-center gap-2 text-sm sm:px-5 sm:py-2 sm:text-base ${
               tab === "settings" ? "bg-primary text-white" : "bg-white"
             }`}
           >
@@ -350,7 +354,7 @@ export default function Dashboard() {
           </button>
           <button
             onClick={() => setShowResetModal(true)}
-            className="px-5 py-2 rounded-lg font-semibold bg-orange-500 text-white hover:bg-orange-600"
+            className="px-4 py-2 rounded-lg font-semibold text-sm sm:px-5 sm:py-2 sm:text-base bg-orange-500 text-white hover:bg-orange-600"
           >
             Reset Dashboard
           </button>
